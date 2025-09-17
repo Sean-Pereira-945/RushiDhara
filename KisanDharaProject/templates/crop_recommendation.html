@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Recommendation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%); min-height: 100vh; padding-bottom: 80px; color: #2d5016; }
+        .header { background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%); color: white; padding: 20px 20px 15px 20px; box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3); position: relative; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .app-title { font-size: 28px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .section { padding: 30px 20px; }
+        .section-title { font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #2d5016; display: flex; align-items: center; gap: 10px; }
+        .card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border: 1px solid rgba(76, 175, 80, 0.2); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 12px; color: #2d5016; font-weight: 600; }
+        input { padding: 12px 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; transition: all .2s ease; }
+        input:focus { outline: none; border-color: #4CAF50; box-shadow: 0 0 0 3px rgba(76,175,80,.1); }
+        .actions { margin-top: 10px; display: flex; gap: 10px; }
+        .primary-btn { background: linear-gradient(135deg, #4CAF50, #45a049); color: #fff; border: none; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; transition: .2s; }
+        .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(76,175,80,.3); }
+        .link-btn { background: transparent; color: #4CAF50; border: 2px solid #4CAF50; padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+        .result { margin-top: 16px; background: rgba(76, 175, 80, 0.08); border: 1px solid rgba(76,175,80,.3); color: #2d5016; padding: 12px; border-radius: 10px; display: none; }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="header-content">
+        <div class="app-title">🌾 Kisan Dhara</div>
+    </div>
+</header>
+
+<section class="section">
+    <h2 class="section-title"><i class="fas fa-seedling"></i> Crop Recommendation</h2>
+    <div class="card">
+        <form id="cropForm" onsubmit="submitPrediction(event)">
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="N">Nitrogen (N)</label>
+                    <input type="number" id="N" step="any" required placeholder="e.g., 90">
+                </div>
+                <div class="input-group">
+                    <label for="P">Phosphorus (P)</label>
+                    <input type="number" id="P" step="any" required placeholder="e.g., 42">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="K">Potassium (K)</label>
+                    <input type="number" id="K" step="any" required placeholder="e.g., 43">
+                </div>
+                <div class="input-group">
+                    <label for="temperature">Temperature (°C)</label>
+                    <input type="number" id="temperature" step="any" required placeholder="e.g., 20.8">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="humidity">Humidity (%)</label>
+                    <input type="number" id="humidity" step="any" required placeholder="e.g., 82">
+                </div>
+                <div class="input-group">
+                    <label for="ph">Soil pH</label>
+                    <input type="number" id="ph" step="any" required placeholder="e.g., 6.5">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="input-group">
+                    <label for="rainfall">Rainfall (mm)</label>
+                    <input type="number" id="rainfall" step="any" required placeholder="e.g., 202.9">
+                </div>
+            </div>
+            <div class="actions">
+                <button class="primary-btn" type="submit">Get Recommendation</button>
+                <button class="link-btn" type="button" onclick="window.location.href='/ai-assistant'">Back</button>
+            </div>
+        </form>
+        <div id="result" class="result"></div>
+    </div>
+</section>
+
+<script>
+async function submitPrediction(event) {
+    event.preventDefault();
+    const btn = event.target.querySelector('.primary-btn');
+    const resultBox = document.getElementById('result');
+    resultBox.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Predicting...';
+
+    const payload = {
+        N: parseFloat(document.getElementById('N').value),
+        P: parseFloat(document.getElementById('P').value),
+        K: parseFloat(document.getElementById('K').value),
+        temperature: parseFloat(document.getElementById('temperature').value),
+        humidity: parseFloat(document.getElementById('humidity').value),
+        ph: parseFloat(document.getElementById('ph').value),
+        rainfall: parseFloat(document.getElementById('rainfall').value)
+    };
+
+    try {
+        const res = await fetch('/predict_crop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        resultBox.textContent = `Recommended Crop: ${data.crop}`;
+        resultBox.style.display = 'block';
+    } catch (e) {
+        resultBox.textContent = `Error: ${e.message}`;
+        resultBox.style.display = 'block';
+    } finally {
+        btn.disabled = false; btn.textContent = 'Get Recommendation';
+    }
+}
+</script>
+</body>
+</html>
